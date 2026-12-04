@@ -303,6 +303,78 @@ describe("TranscriptStore", () => {
     expect(agg.costUSD).toBeGreaterThan(agg.subAgentCostUSD);
   });
 
+  describe("subAgentPrompt", () => {
+    const agentId = "a1db10a957ad250b3";
+    // Longer than SNIPPET_MAX (140) and multi-line: the snapshot copy is flattened and cut.
+    const longPrompt = `Explore le dossier server.\n\n- point 1\n- point 2\n${"x".repeat(300)}\nFIN`;
+
+    const writeSubAgent = async (lines: string[]): Promise<void> => {
+      await fsp.writeFile(transcript, assistantUsageLine("msg_main", 20));
+      const subDir = path.join(root, SLUG, SESSION_ID, "subagents");
+      await fsp.mkdir(subDir, { recursive: true });
+      await fsp.writeFile(
+        path.join(subDir, `agent-${agentId}.jsonl`),
+        lines.map((l) => `${l}\n`).join(""),
+      );
+    };
+    const userLine = (content: string): string =>
+      JSON.stringify({
+        type: "user",
+        sessionId: SESSION_ID,
+        agentId,
+        isSidechain: true,
+        timestamp: new Date().toISOString(),
+        message: { role: "user", content },
+      });
+
+    test("returns the full untruncated prompt, newlines included", async () => {
+      await writeSubAgent([
+        JSON.stringify({ type: "fork-context-ref", agentId }),
+        userLine(longPrompt),
+        userLine("second prompt ignoré"),
+      ]);
+      await store.init();
+
+      const sub = store.sessions()[0]!.subAgents.get(agentId)!;
+      expect(sub.taskPrompt!.length).toBeLessThan(longPrompt.length);
+      await expect(store.subAgentPrompt(SESSION_ID, agentId)).resolves.toBe(
+        longPrompt,
+      );
+    });
+
+    test("returns null for an unknown session or sub-agent", async () => {
+      await writeSubAgent([userLine("hello")]);
+      await store.init();
+
+      await expect(
+        store.subAgentPrompt("99999999-0000-0000-0000-000000000000", agentId),
+      ).resolves.toBeNull();
+      await expect(
+        store.subAgentPrompt(SESSION_ID, "ffffffffffffffff"),
+      ).resolves.toBeNull();
+    });
+
+    test("returns null when the file holds no user prompt", async () => {
+      await writeSubAgent([
+        JSON.stringify({ type: "fork-context-ref", agentId }),
+      ]);
+      await store.init();
+
+      await expect(
+        store.subAgentPrompt(SESSION_ID, agentId),
+      ).resolves.toBeNull();
+    });
+
+    test("rejects an agentId that is not a plain identifier (path traversal)", async () => {
+      await writeSubAgent([userLine("hello")]);
+      await store.init();
+
+      for (const bad of ["../x", "a/b", "..", "", "a.b", "x".repeat(65)]) {
+        await expect(store.subAgentPrompt(SESSION_ID, bad)).resolves.toBeNull();
+      }
+    });
+  });
+
   test("keeps only the last streamed usage of a sub-agent message (last line wins)", async () => {
     await fsp.writeFile(transcript, assistantUsageLine("msg_main", 20));
 

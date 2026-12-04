@@ -21,7 +21,7 @@ import { LiveRegistry } from "./sessions.js";
 import { registerTaskRoutes } from "./tasks/api.js";
 import { TaskRunner } from "./tasks/runner.js";
 import { listTasks } from "./tasks/store.js";
-import { TranscriptStore } from "./transcripts.js";
+import { AGENT_ID_RE, TranscriptStore } from "./transcripts.js";
 
 const SESSION_ID_RE = /^[0-9a-fA-F-]{8,64}$/;
 const HEARTBEAT_MS = 10_000;
@@ -160,6 +160,17 @@ async function main(): Promise<void> {
       : Math.min(Math.max(limitRaw, 1), 300);
     const full = c.req.query("full") === "1";
     return c.json({ events: await store.recentActivity(id, limit, { full }) });
+  });
+  app.get("/api/sessions/:id/subagents/:agentId/prompt", async (c) => {
+    const id = c.req.param("id");
+    const agentId = c.req.param("agentId");
+    if (!SESSION_ID_RE.test(id))
+      return c.json({ error: "invalid session id" }, 400);
+    if (!AGENT_ID_RE.test(agentId))
+      return c.json({ error: "invalid agent id" }, 400);
+    const prompt = await store.subAgentPrompt(id, agentId);
+    if (prompt === null) return c.json({ error: "prompt not found" }, 404);
+    return c.json({ prompt });
   });
   app.post("/api/sessions/:id/dismiss", (c) => {
     const id = c.req.param("id");

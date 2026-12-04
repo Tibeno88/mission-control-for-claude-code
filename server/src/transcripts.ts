@@ -1,6 +1,8 @@
 import { EventEmitter } from "node:events";
+import { createReadStream } from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import readline from "node:readline";
 import chokidar, { type FSWatcher } from "chokidar";
 import { parseLine, type ParsedEntry } from "./jsonl.js";
 import type { PricingTable } from "./pricing.js";
@@ -40,6 +42,9 @@ export interface RequestEvent {
   dedupeKey: string;
   kind: UsageKind;
 }
+
+/** A sub-agent id ends up in a file path: only plain identifiers are accepted. */
+export const AGENT_ID_RE = /^[0-9a-zA-Z_-]{1,64}$/;
 
 /** Running aggregate for one sub-agent transcript within a session. */
 export interface SubAgentAgg {
@@ -391,6 +396,47 @@ export class TranscriptStore extends EventEmitter {
       return full ? events : events.slice(-limit);
     } finally {
       await handle.close();
+    }
+  }
+
+  /**
+   * Full, untruncated first user prompt of a sub-agent, read on demand from its
+   * transcript (the snapshot only carries a 140-char preview). Null when the
+   * session, the file or the prompt is missing, or the id is not a plain identifier.
+   */
+  async subAgentPrompt(
+    sessionId: string,
+    agentId: string,
+  ): Promise<string | null> {
+    const agg = this.sessionAggs.get(sessionId);
+    if (!agg || !AGENT_ID_RE.test(agentId)) return null;
+    const file = path.join(
+      this.projectsDir,
+      agg.projectSlug,
+      sessionId,
+      "subagents",
+      `agent-${agentId}.jsonl`,
+    );
+    const stream = createReadStream(file, { encoding: "utf8" });
+    const lines = readline.createInterface({
+      input: stream,
+      crlfDelay: Infinity,
+    });
+    try {
+      for await (const line of lines) {
+        const entry = line.trim() ? parseLine(line, { full: true }) : null;
+        if (
+          entry?.activity?.kind === "user" &&
+          entry.activity.label === "PROMPT"
+        )
+          return entry.activity.detail ?? null;
+      }
+      return null;
+    } catch {
+      return null; // missing or unreadable transcript
+    } finally {
+      lines.close();
+      stream.destroy();
     }
   }
 

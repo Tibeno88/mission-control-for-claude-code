@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   fmtEventTime,
   fmtTokens,
@@ -7,7 +7,8 @@ import {
   projectName,
   timeAgo,
 } from "../lib/format";
-import type { ActivityEvent, FleetSession } from "../types";
+import type { ActivityEvent, FleetSession, SubAgentSummary } from "../types";
+import { SubAgentPromptDialog } from "./SubAgentPromptDialog";
 
 const REFRESH_MS = 5000;
 
@@ -20,6 +21,11 @@ export function SessionDetail({ session, onClose }: SessionDetailProps) {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [promptOf, setPromptOf] = useState<SubAgentSummary | null>(null);
+  // Read by the Escape handler: ShortcutsHelp closes every open <dialog> in the
+  // capture phase, so the DOM no longer shows it open by the time we run.
+  const promptOpen = useRef(false);
+  promptOpen.current = promptOf !== null;
 
   const copySid = () => {
     navigator.clipboard
@@ -55,7 +61,8 @@ export function SessionDetail({ session, onClose }: SessionDetailProps) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") onClose();
+      // Escape closes the prompt dialog only, not the panel under it.
+      if (event.key === "Escape" && !promptOpen.current) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -221,7 +228,18 @@ export function SessionDetail({ session, onClose }: SessionDetailProps) {
                     )}
                   </div>
                   {sub.taskPrompt && (
-                    <p className="subagent-task">{sub.taskPrompt}</p>
+                    <div className="subagent-task-row">
+                      <p className="subagent-task">{sub.taskPrompt}</p>
+                      <button
+                        type="button"
+                        className="copy-btn"
+                        onClick={() => setPromptOf(sub)}
+                        aria-label="Voir le prompt complet"
+                        title="Voir le prompt complet"
+                      >
+                        ⤢
+                      </button>
+                    </div>
                   )}
                 </li>
               ))}
@@ -247,6 +265,14 @@ export function SessionDetail({ session, onClose }: SessionDetailProps) {
           <li className="feed-empty mono">NO ACTIVITY PARSED</li>
         )}
       </ol>
+      {promptOf && (
+        <SubAgentPromptDialog
+          sessionId={session.sessionId}
+          agentId={promptOf.agentId}
+          type={promptOf.type}
+          onClose={() => setPromptOf(null)}
+        />
+      )}
     </aside>
   );
 }

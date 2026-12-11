@@ -1,4 +1,5 @@
 import type { LiveSession } from "./sessions.js";
+import { memberName } from "./teammate.js";
 import type {
   SessionAgg,
   SubAgentAgg,
@@ -14,6 +15,14 @@ import {
   type SessionStatus,
   type SubAgentSummary,
 } from "./types.js";
+
+/** Names of the named teammates, undefined when the session has none (classic sub-agents only). */
+function teamMembersOf(agg: SessionAgg | undefined): string[] | undefined {
+  if (!agg) return undefined;
+  // A teammate relaunched under the same name has several files: list it once.
+  const names = new Set([...agg.subAgents.keys()].flatMap((id) => memberName(id) ?? []));
+  return names.size > 0 ? [...names] : undefined;
+}
 
 function toSubAgentSummary(sub: SubAgentAgg): SubAgentSummary {
   return {
@@ -79,6 +88,7 @@ function mergeFleet(
     costUSD: agg?.costUSD ?? 0,
     subAgents: agg ? [...agg.subAgents.values()].map(toSubAgentSummary) : [],
     subAgentCostUSD: agg?.subAgentCostUSD ?? 0,
+    teamMembers: teamMembersOf(agg),
   };
 }
 

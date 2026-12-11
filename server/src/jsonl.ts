@@ -4,6 +4,11 @@ import {
   type ActivityEvent,
   type UsageTotals,
 } from "./types.js";
+import {
+  parseTeammateMessages,
+  type SentMessage,
+  type TeammateEnvelope,
+} from "./teammate.js";
 
 export interface AdvisorUsage {
   model: string;
@@ -34,6 +39,12 @@ export interface ParsedEntry {
   activity?: ActivityEvent;
   /** Claude's own end-of-turn recap sentence (system/away_summary). */
   recap?: string;
+  /** Line id, used to drop a line repeated in the transcript. */
+  uuid?: string;
+  /** Teammate envelopes received on this user line. */
+  teammateMessages?: TeammateEnvelope[];
+  /** `SendMessage` calls made on this assistant line. */
+  sentMessages?: SentMessage[];
 }
 
 const SNIPPET_MAX = 140;
@@ -82,6 +93,16 @@ function summarizeToolInput(input: unknown, full: boolean): string | undefined {
       return detailText(value, full, 100);
   }
   return undefined;
+}
+
+/** `→ target: summary-or-message`, so a SendMessage shows who it was sent to. */
+function sendMessageDetail(input: unknown, full: boolean): string | undefined {
+  if (!input || typeof input !== "object") return undefined;
+  const record = input as Record<string, unknown>;
+  const to = str(record.to);
+  const text = str(record.summary) ?? str(record.message);
+  if (!to) return undefined;
+  return detailText(text ? `→ ${to}: ${text}` : `→ ${to}`, full, 100);
 }
 
 function usageFields(usage: Record<string, unknown>): UsageTotals {
@@ -154,6 +175,37 @@ function countAdvisorCalls(content: unknown): number | undefined {
   return count > 0 ? count : undefined;
 }
 
+/** `SendMessage` tool calls of an assistant line; calls without a target or a text are skipped. */
+function sentMessagesOf(content: unknown): SentMessage[] | undefined {
+  if (!Array.isArray(content)) return undefined;
+  const sent: SentMessage[] = [];
+  for (const block of content) {
+    if (!block || typeof block !== "object") continue;
+    const typed = block as Record<string, unknown>;
+    if (typed.type !== "tool_use" || typed.name !== "SendMessage") continue;
+    const input = (typed.input ?? {}) as Record<string, unknown>;
+    const toolId = str(typed.id);
+    const to = str(input.to);
+    const text = str(input.message);
+    if (!toolId || !to || !text) continue;
+    const summary = str(input.summary);
+    sent.push({ toolId, to, message: text, ...(summary ? { summary } : {}) });
+  }
+  return sent.length > 0 ? sent : undefined;
+}
+
+/** Envelopes carried by a user line (string content or first text block). */
+function teammateEnvelopes(content: unknown): TeammateEnvelope[] {
+  let text: string | undefined;
+  if (typeof content === "string") text = content;
+  else if (Array.isArray(content))
+    text = content.find(
+      (block): block is { type: "text"; text: string } =>
+        !!block && block.type === "text" && typeof block.text === "string",
+    )?.text;
+  return text ? parseTeammateMessages(text) : [];
+}
+
 function assistantActivity(
   raw: Record<string, unknown>,
   ts: string,
@@ -166,11 +218,15 @@ function assistantActivity(
     if (!block || typeof block !== "object") continue;
     const typed = block as Record<string, unknown>;
     if (typed.type === "tool_use" && typeof typed.name === "string") {
+      const target =
+        typed.name === "SendMessage"
+          ? sendMessageDetail(typed.input, full)
+          : undefined;
       return {
         ts,
         kind: "tool_use",
         label: typed.name,
-        detail: summarizeToolInput(typed.input, full),
+        detail: target ?? summarizeToolInput(typed.input, full),
       };
     }
     if (
@@ -193,6 +249,7 @@ function userActivity(
   raw: Record<string, unknown>,
   ts: string,
   full: boolean,
+  envelopes: TeammateEnvelope[],
 ): ActivityEvent | undefined {
   if (raw.isMeta === true) return undefined;
   const message = raw.message as Record<string, unknown> | undefined;
@@ -219,6 +276,17 @@ function userActivity(
   const command = text.match(/^<command-name>([^<]+)<\/command-name>/);
   if (command?.[1]) {
     return { ts, kind: "user", label: "COMMAND", detail: snippet(command[1]) };
+  }
+  // A teammate's message is not something the user typed: keep it out of PROMPT.
+  const teammate = envelopes[0];
+  if (teammate) {
+    const said = teammate.summary ?? teammate.body;
+    return {
+      ts,
+      kind: "user",
+      label: "TEAMMATE",
+      detail: detailText(`${teammate.from}: ${said}`, full),
+    };
   }
   // Angle-bracket-only content is harness metadata (reminders, attachments), not a prompt.
   if (text.trimStart().startsWith("<")) return undefined;
@@ -251,6 +319,7 @@ export function parseLine(
     isSidechain: record.isSidechain === true,
     agentId: str(record.agentId),
     attributionAgent: str(record.attributionAgent),
+    uuid: str(record.uuid),
   };
 
   if (record.type === "assistant") {
@@ -264,8 +333,13 @@ export function parseLine(
         str(message?.id) ?? str(record.requestId) ?? str(record.uuid);
     }
     entry.activity = assistantActivity(record, ts, full);
+    entry.sentMessages = sentMessagesOf(message?.content);
   } else if (record.type === "user") {
-    entry.activity = userActivity(record, ts, full);
+    const message = record.message as Record<string, unknown> | undefined;
+    const envelopes =
+      record.isMeta === true ? [] : teammateEnvelopes(message?.content);
+    if (envelopes.length > 0) entry.teammateMessages = envelopes;
+    entry.activity = userActivity(record, ts, full, envelopes);
   } else if (
     record.type === "system" &&
     record.subtype === "away_summary" &&

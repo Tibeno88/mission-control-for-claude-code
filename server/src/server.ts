@@ -19,6 +19,7 @@ import { PlannotatorRegistry } from "./plannotator.js";
 import { PricingTable } from "./pricing.js";
 import { LiveRegistry } from "./sessions.js";
 import { registerTaskRoutes } from "./tasks/api.js";
+import { buildTimeline, readTeam } from "./team.js";
 import { TaskRunner } from "./tasks/runner.js";
 import { listTasks } from "./tasks/store.js";
 import { AGENT_ID_RE, TranscriptStore } from "./transcripts.js";
@@ -171,6 +172,16 @@ async function main(): Promise<void> {
     const prompt = await store.subAgentPrompt(id, agentId);
     if (prompt === null) return c.json({ error: "prompt not found" }, 404);
     return c.json({ prompt });
+  });
+  // Members and messages (full text) of a Claude Teams session, read on demand like the prompt above.
+  app.get("/api/sessions/:id/team", async (c) => {
+    const id = c.req.param("id");
+    if (!SESSION_ID_RE.test(id))
+      return c.json({ error: "invalid session id" }, 400);
+    const agg = store.session(id);
+    if (!agg) return c.json({ error: "session not found" }, 404);
+    const team = await readTeam(agg.transcriptPath, id);
+    return c.json({ ...team, timeline: buildTimeline(team) });
   });
   app.post("/api/sessions/:id/dismiss", (c) => {
     const id = c.req.param("id");

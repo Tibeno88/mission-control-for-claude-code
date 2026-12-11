@@ -142,6 +142,14 @@ export function SessionCard({
             })()}
           </span>
         )}
+        {session.teamMembers && session.teamMembers.length > 0 && (
+          <span
+            className="subagent-badge"
+            title={`Équipe : ${session.teamMembers.join(", ")}`}
+          >
+            ⛓ {session.teamMembers.length}
+          </span>
+        )}
         {session.advisorCalls > 0 && (
           <span
             className="subagent-badge"

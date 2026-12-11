@@ -7,6 +7,7 @@ import type { MainView } from "./components/Header";
 import { MetricsBar } from "./components/MetricsBar";
 import { SessionDetail } from "./components/SessionDetail";
 import { ShortcutsHelp } from "./components/ShortcutsHelp";
+import { TeamPage } from "./components/team/TeamPage";
 import { TaskBoard } from "./components/tasks/TaskBoard";
 import { useNotifications } from "./lib/useNotifications";
 import { useSnapshot } from "./lib/useSnapshot";
@@ -50,6 +51,8 @@ export default function App() {
           <div className="boot mono">
             ESTABLISHING UPLINK<span className="blink">▌</span>
           </div>
+        ) : view === "team" ? (
+          <TeamPage fleet={fleet} selectedId={selectedId} />
         ) : view === "tasks" ? (
           <TaskBoard
             tasks={snap.tasks ?? []}
@@ -74,7 +77,11 @@ export default function App() {
         )}
       </main>
       {view === "live" && selected && (
-        <SessionDetail session={selected} onClose={() => setSelectedId(null)} />
+        <SessionDetail
+          session={selected}
+          onClose={() => setSelectedId(null)}
+          onOpenTeam={() => setView("team")}
+        />
       )}
       <ShortcutsHelp />
     </div>

@@ -64,6 +64,29 @@ export interface SubAgentSummary {
 }
 
 /**
+ * One message between two agents of a team ("team-lead" or a teammate name).
+ * `idle` is a teammate's end-of-task report; `ts` is the event time, not the delivery time.
+ */
+export interface AgentMessage {
+  /** Unique and stable across reads: the tool call id, or the receiving line id. */
+  id: string;
+  ts: string;
+  from: string;
+  to: string;
+  kind: "send" | "received" | "idle";
+  summary?: string;
+  /** Type of a protocol message (shutdown_request, plan_approval_response…), not a task. */
+  protocol?: string;
+  text: string;
+}
+
+export interface TeamMember {
+  name: string;
+  /** Colour attribute of the teammate envelopes (identity only). */
+  color?: string;
+}
+
+/**
  * One live Plannotator UI server, mirrored from ~/.plannotator/sessions/(pid).json.
  * `claudeSessionId` is only set when the owning Claude session was resolved with
  * certainty (PID ancestry) — never guessed from the project name.
@@ -120,6 +143,8 @@ export interface FleetSession {
   subAgentCostUSD: number;
   /** Plannotator UIs proven to belong to this session (empty/absent otherwise). */
   plannotator?: PlannotatorSessionInfo[];
+  /** Named teammates (Claude Teams) seen in this session; absent when there are none. */
+  teamMembers?: string[];
 }
 
 export interface HourPoint {

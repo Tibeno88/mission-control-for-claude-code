@@ -4,7 +4,8 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
 import chokidar, { type FSWatcher } from "chokidar";
-import { parseLine, type ParsedEntry } from "./jsonl.js";
+import { parseLine, snippet, type ParsedEntry } from "./jsonl.js";
+import { leadBrief } from "./teammate.js";
 import type { PricingTable } from "./pricing.js";
 import {
   addUsage,
@@ -425,6 +426,8 @@ export class TranscriptStore extends EventEmitter {
     try {
       for await (const line of lines) {
         const entry = line.trim() ? parseLine(line, { full: true }) : null;
+        const brief = leadBrief(entry?.teammateMessages);
+        if (brief) return brief; // a teammate's task arrives as the lead's message
         if (
           entry?.activity?.kind === "user" &&
           entry.activity.label === "PROMPT"
@@ -652,8 +655,12 @@ export class TranscriptStore extends EventEmitter {
       if (!sub.lastTs || entry.timestamp > sub.lastTs)
         sub.lastTs = entry.timestamp;
     }
-    // The sub-agent's first user prompt is the task it was handed.
-    if (
+    // The sub-agent's first user prompt (a teammate's: the lead's message) is the task it was handed.
+    const brief = leadBrief(entry.teammateMessages);
+    if (!sub.taskPrompt && brief) {
+      sub.taskPrompt = snippet(brief);
+      changed = true;
+    } else if (
       !sub.taskPrompt &&
       entry.activity?.kind === "user" &&
       entry.activity.label === "PROMPT"

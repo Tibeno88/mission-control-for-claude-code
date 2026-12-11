@@ -82,6 +82,8 @@ export interface FleetSession {
   subAgentCostUSD: number;
   /** Plannotator UIs proven to belong to this session. */
   plannotator?: PlannotatorSessionInfo[];
+  /** Named teammates (Claude Teams) seen in this session; absent when there are none. */
+  teamMembers?: string[];
 }
 
 export interface HourPoint {
@@ -276,4 +278,44 @@ export interface BackupStatusMessage {
   run?: BackupRun;
   message?: string;
   generatedAt: number;
+}
+
+/** Name of the team lead in messages and lanes. */
+export const LEAD = "team-lead";
+
+/** One message between two agents; `idle` is a teammate's end-of-task report. */
+export interface AgentMessage {
+  id: string;
+  ts: string;
+  from: string;
+  to: string;
+  kind: "send" | "received" | "idle";
+  summary?: string;
+  /** Type of a protocol message (shutdown_request…), not a task. */
+  protocol?: string;
+  text: string;
+}
+
+export interface TeamMember {
+  name: string;
+  color?: string;
+}
+
+export interface TimelineSegment {
+  from: string;
+  to: string;
+  open?: boolean;
+}
+
+export interface TimelineLane {
+  name: string;
+  color?: string;
+  segments: TimelineSegment[];
+}
+
+/** Payload of GET /api/sessions/:id/team. */
+export interface TeamPayload {
+  members: TeamMember[];
+  messages: AgentMessage[];
+  timeline: { start: string; end: string; lanes: TimelineLane[] };
 }

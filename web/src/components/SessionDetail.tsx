@@ -15,9 +15,15 @@ const REFRESH_MS = 5000;
 interface SessionDetailProps {
   session: FleetSession;
   onClose: () => void;
+  /** Opens the TEAM page on this session. */
+  onOpenTeam?: () => void;
 }
 
-export function SessionDetail({ session, onClose }: SessionDetailProps) {
+export function SessionDetail({
+  session,
+  onClose,
+  onOpenTeam,
+}: SessionDetailProps) {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -198,6 +204,23 @@ export function SessionDetail({ session, onClose }: SessionDetailProps) {
           </div>
         )}
       </div>
+
+      {session.teamMembers && session.teamMembers.length > 0 && (
+        <>
+          <h3 className="detail-feed-title">
+            TEAM{" "}
+            <span className="count-badge">{session.teamMembers.length}</span>
+          </h3>
+          <p className="subagent-task mono">
+            {session.teamMembers.join(" · ")}
+          </p>
+          {onOpenTeam && (
+            <button type="button" className="task-btn" onClick={onOpenTeam}>
+              OUVRIR LA FRISE →
+            </button>
+          )}
+        </>
+      )}
 
       {session.subAgents.length > 0 && (
         <>

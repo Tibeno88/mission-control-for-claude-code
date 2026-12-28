@@ -56,7 +56,7 @@ const RAW_RUNTIME_STATE =
           ["@types/ws", "npm:8.18.1"],\
           ["better-sqlite3", "npm:13.0.3"],\
           ["chokidar", "npm:5.0.0"],\
-          ["hono", "npm:4.13.17"],\
+          ["hono", "npm:4.13.26"],\
           ["node-cron", "npm:4.6.0"],\
           ["tsx", "npm:4.23.1"],\
           ["typescript", "patch:typescript@npm%3A5.9.3#optional!builtin<compat/typescript>::version=5.9.3&hash=5786d5"],\
@@ -362,7 +362,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@hono/node-server", "virtual:d41836d685fa745cc5985ecc9430f9f93d0ace5f64736264a167fc4f1aebbc8b6711102636162062456a8376f17a5c2ace46a2382cb330d66a520e4ebe05ea3e#npm:2.1.6"],\
           ["@types/hono", null],\
-          ["hono", "npm:4.13.17"]\
+          ["hono", "npm:4.13.26"]\
         ],\
         "packagePeers": [\
           "@types/hono",\
@@ -1382,10 +1382,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["hono", [\
-      ["npm:4.13.17", {\
-        "packageLocation": "../../.yarn/berry/cache/hono-npm-4.13.17-ad87148b27-10c0.zip/node_modules/hono/",\
+      ["npm:4.13.26", {\
+        "packageLocation": "../../.yarn/berry/cache/hono-npm-4.13.26-07dd18cbaa-10c0.zip/node_modules/hono/",\
         "packageDependencies": [\
-          ["hono", "npm:4.13.17"]\
+          ["hono", "npm:4.13.26"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -2288,7 +2288,7 @@ const RAW_RUNTIME_STATE =
           ["node-gyp", "npm:13.0.1"],\
           ["nopt", "npm:10.0.1"],\
           ["proc-log", "npm:7.0.0"],\
-          ["semver", "npm:7.8.5"],\
+          ["semver", "npm:7.8.6"],\
           ["tar", "npm:7.5.22"],\
           ["tinyglobby", "npm:0.2.17"],\
           ["undici", "npm:8.12.4"],\
@@ -2563,10 +2563,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["semver", [\
-      ["npm:7.8.5", {\
-        "packageLocation": "../../.yarn/berry/cache/semver-npm-7.8.5-785968bbf9-10c0.zip/node_modules/semver/",\
+      ["npm:7.8.6", {\
+        "packageLocation": "../../.yarn/berry/cache/semver-npm-7.8.6-233581c96f-10c0.zip/node_modules/semver/",\
         "packageDependencies": [\
-          ["semver", "npm:7.8.5"]\
+          ["semver", "npm:7.8.6"]\
         ],\
         "linkType": "HARD"\
       }]\

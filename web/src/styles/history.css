@@ -1,0 +1,88 @@
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.hist-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.hist-totals,
+.hist-note,
+.hist-meta {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.hist-day-title {
+  color: var(--accent);
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.hist-project {
+  margin-bottom: 14px;
+}
+.hist-project-title {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+.hist-sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.hist-session {
+  background: var(--bg);
+  box-shadow: var(--elev-1);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.hist-session.selected {
+  box-shadow: var(--elev-in);
+}
+.hist-session-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: none;
+  border: 0;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+.hist-session-head:focus-visible,
+.hist-more:focus-visible {
+  outline: var(--focus-ring);
+}
+.hist-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hist-prompts {
+  margin: 8px 0 0 18px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-dim);
+  font-size: 13px;
+  display: grid;
+  gap: 4px;
+}
+.hist-time {
+  color: var(--text-faint);
+}
+.hist-more {
+  margin: 8px 0 0 18px;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+}

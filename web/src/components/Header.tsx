@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fmtClock } from "../lib/format";
 import type { NotifPermission } from "../lib/useNotifications";
 import type { FleetSession, PlannotatorSessionInfo } from "../types";
+import { type MainView, NavMenu, VIEWS } from "./NavMenu";
 import { PlannotatorIndicator } from "./PlannotatorPanel";
 
 function useClock(): Date {
@@ -13,14 +14,7 @@ function useClock(): Date {
   return now;
 }
 
-export type MainView = "live" | "tasks" | "dashboard" | "config";
-
-const VIEWS: Array<{ value: MainView; label: string }> = [
-  { value: "live", label: "LIVE" },
-  { value: "tasks", label: "TASKS" },
-  { value: "dashboard", label: "DASHBOARD" },
-  { value: "config", label: "CONFIG" },
-];
+export type { MainView };
 
 interface HeaderProps {
   connected: boolean;
@@ -40,6 +34,7 @@ export function Header({
   onViewChange,
 }: HeaderProps) {
   const now = useClock();
+  const currentLabel = VIEWS.find((entry) => entry.value === view)?.label;
   const busy = fleet.filter((s) => s.status === "busy").length;
   const waiting = fleet.filter((s) => s.status === "waiting").length;
   const idle = fleet.filter((s) => s.status === "idle").length;
@@ -54,62 +49,15 @@ export function Header({
   return (
     <header className="header">
       <div className="header-brand">
-        <svg viewBox="0 0 40 40" className="reactor" aria-hidden="true">
-          <circle
-            cx="20"
-            cy="20"
-            r="17"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.25"
-            strokeWidth="1"
-          />
-          <circle
-            cx="20"
-            cy="20"
-            r="11"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.5"
-            strokeWidth="1"
-            strokeDasharray="4 3"
-          />
-          <path
-            className="reactor-arc"
-            d="M20 3 A17 17 0 0 1 37 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-          <circle
-            className="reactor-core"
-            cx="20"
-            cy="20"
-            r="4"
-            fill="currentColor"
-          />
-        </svg>
-        <div>
+        <NavMenu view={view} onViewChange={onViewChange} />
+        <div className="header-titles">
           <h1>
             MISSION CONTROL<span className="header-sep"> // </span>CLAUDE CODE
           </h1>
-          <p className="header-sub">LOCAL SESSION SUPERVISION GRID</p>
+          <p className="header-sub">{currentLabel}</p>
         </div>
       </div>
       <div className="header-status">
-        <nav className="view-tabs" aria-label="Navigation principale">
-          {VIEWS.map((entry) => (
-            <button
-              key={entry.value}
-              type="button"
-              className={`view-tab ${view === entry.value ? "active" : ""}`}
-              aria-pressed={view === entry.value}
-              onClick={() => onViewChange(entry.value)}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </nav>
         <div className="counts mono">
           <span className="count busy">{busy} RUN</span>
           <span className={`count waiting ${waiting > 0 ? "alert" : ""}`}>
@@ -122,9 +70,15 @@ export function Header({
           <span className="clock-time">{fmtClock(now)}</span>
           <span className="clock-date">{date}</span>
         </div>
-        <div className={`uplink mono ${connected ? "on" : "off"}`}>
+        <div
+          className={`uplink mono ${connected ? "on" : "off"}`}
+          role="status"
+          aria-label={connected ? "Uplink en ligne" : "Uplink perdu"}
+        >
           <span className="led" aria-hidden="true" />
-          {connected ? "UPLINK ONLINE" : "UPLINK LOST"}
+          <span className="uplink-label">
+            {connected ? "UPLINK ONLINE" : "UPLINK LOST"}
+          </span>
         </div>
         {notifPermission !== "unsupported" && (
           <div

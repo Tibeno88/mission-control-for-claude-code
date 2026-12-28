@@ -153,7 +153,7 @@ mode développement (défaut `http://localhost:5173`).
 
 ## Guide fonctionnel
 
-L'UI a quatre onglets, **LIVE**, **TASKS**, **DASHBOARD** et **CONFIG**, commutables depuis l'en-tête.
+L'UI a cinq onglets, **LIVE**, **TASKS**, **DASHBOARD**, **HISTORY** et **CONFIG**, commutables depuis l'en-tête.
 
 ### En-tête (commun)
 
@@ -224,6 +224,14 @@ plus un état `ARCHIVED` masqué par défaut (case « afficher archivées », bo
 - Sécurité : ces routes exécutent `claude`. La règle `Host`/`Origin` locaux
   s'applique à toute l'API et au WebSocket ; les mutations exigent en plus
   `Content-Type: application/json`. Entrées validées (cwd, mode, modèle, tailles, id).
+
+### Onglet HISTORY
+
+Résumé des travaux passés, construit uniquement à partir de vos prompts (pas de LLM,
+pas d'analyse profonde des transcripts). Période de 1 à 7 jours (défaut 1 = aujourd'hui
+depuis minuit local ; plafonnée par `CMC_SCAN_DAYS`). Prompts groupés jour → projet →
+session ; un clic sur une session ouvre son détail. Les slash commands ne sont pas listées
+(seul leur nom est journalisé).
 
 ### Onglet DASHBOARD
 
@@ -433,6 +441,7 @@ ou `{ "error": "forbidden origin" }` (handshake refusé pour `/ws`). Les clients
 | Méthode | Route                        | Réponse                                                            |
 | ------- | ---------------------------- | ------------------------------------------------------------------ |
 | `GET`   | `/api/health`                | `{ ok: true }`                                                     |
+| `GET`   | `/api/history`               | Résumé des prompts par jour / projet / session. `?days=` 1 à 7 (défaut 1) |
 | `GET`   | `/api/snapshot`              | Flotte + métriques + Plannotator en un appel (ce que pousse le WS) |
 | `GET`   | `/api/fleet`                 | Sessions uniquement                                                |
 | `GET`   | `/api/metrics`               | Métriques globales (jour, 7 j, par projet, par modèle, timeline)   |

@@ -150,7 +150,7 @@ development mode (default `http://localhost:5173`).
 
 ## Functional guide
 
-The UI has four tabs, **LIVE**, **TASKS**, **DASHBOARD** and **CONFIG**, which you
+The UI has five tabs, **LIVE**, **TASKS**, **DASHBOARD**, **HISTORY** and **CONFIG**, which you
 switch between from the header.
 
 ### Header (common)
@@ -218,6 +218,13 @@ archived) checkbox and a `RESTORE` button).
 - Security: these routes execute `claude`. The local `Host`/`Origin` rule applies
   to the whole API and to the WebSocket; mutations additionally require
   `Content-Type: application/json`. Inputs are validated (cwd, mode, model, sizes, id).
+
+### Tab HISTORY
+
+Digest of past work, built only from your prompts (no LLM, no deep transcript
+analysis). Pick a period of 1 to 7 days (default 1 = today since local midnight;
+capped by `CMC_SCAN_DAYS`). Prompts are grouped day → project → session; click a
+session to open its detail. Slash commands are not listed (only their name is logged).
 
 ### Tab DASHBOARD
 
@@ -426,6 +433,7 @@ long as they target `127.0.0.1` or `localhost`.
 | ------ | ---------------------------- | ------------------------------------------------------------------------ |
 | `GET`  | `/api/health`                | `{ ok: true }`                                                           |
 | `GET`  | `/api/snapshot`              | Fleet + metrics + Plannotator in one call (what the WS pushes)           |
+| `GET`  | `/api/history`               | Prompt digest per day / project / session. `?days=` 1 to 7 (default 1)   |
 | `GET`  | `/api/fleet`                 | Sessions only                                                            |
 | `GET`  | `/api/metrics`               | Global metrics (day, 7 days, per project, per model, timeline)           |
 | `GET`  | `/api/sessions/:id/activity` | Recent activity. `?limit=` between 1 and 300 (default 80)                |

@@ -66,6 +66,55 @@
   box-shadow: var(--elev-1);
 }
 
+/* ===== Menu de pages (icône réacteur) ===== */
+
+.app .nav-trigger {
+  width: var(--target);
+  height: var(--target);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  box-shadow: var(--elev-btn);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.app .nav-trigger .reactor {
+  width: 30px;
+  height: 30px;
+}
+
+.app .nav-trigger:hover {
+  background: var(--bg-hover);
+  box-shadow: var(--elev-hover);
+}
+
+.app .nav-trigger[aria-expanded="true"] {
+  background: var(--bg);
+  box-shadow: var(--elev-in-sm);
+}
+
+.app .nav-popover {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  box-shadow: var(--elev-2);
+}
+
+.app .nav-item {
+  min-height: var(--target);
+  border-radius: var(--radius-sm);
+}
+
+.app .nav-item:hover {
+  background: var(--bg-hover);
+}
+
+.app .nav-item[aria-checked="true"] {
+  color: var(--accent);
+  box-shadow: var(--elev-in-sm);
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+}
+
 /* ===== Cartes de session : cliquables, donc relief qui réagit ===== */
 
 .app .card {

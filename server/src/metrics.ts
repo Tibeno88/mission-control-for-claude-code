@@ -45,7 +45,7 @@ function tsToMs(ts: string | undefined): number {
   return Number.isNaN(ms) ? 0 : ms;
 }
 
-function mergeFleet(
+export function mergeFleet(
   live: LiveSession | undefined,
   agg: SessionAgg | undefined,
 ): FleetSession {

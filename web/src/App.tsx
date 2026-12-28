@@ -2,12 +2,14 @@ import { useState } from "react";
 import { ArchiveView } from "./components/backup/ArchiveView";
 import { FleetGrid } from "./components/FleetGrid";
 import { Header } from "./components/Header";
+import { HistoryView } from "./components/HistoryView";
 import { HistoryPanels } from "./components/HistoryPanels";
 import type { MainView } from "./components/Header";
 import { MetricsBar } from "./components/MetricsBar";
 import { SessionDetail } from "./components/SessionDetail";
 import { ShortcutsHelp } from "./components/ShortcutsHelp";
 import { TaskBoard } from "./components/tasks/TaskBoard";
+import type { FleetSession } from "./types";
 import { useNotifications } from "./lib/useNotifications";
 import { useSnapshot } from "./lib/useSnapshot";
 
@@ -16,6 +18,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   const [view, setView] = useState<MainView>("live");
+  const [historySelected, setHistorySelected] = useState<FleetSession | null>(
+    null,
+  );
 
   const fleet = (snap?.fleet ?? []).filter(
     (session) => !dismissed.has(session.sessionId),
@@ -59,6 +64,11 @@ export default function App() {
               setView("live");
             }}
           />
+        ) : view === "history" ? (
+          <HistoryView
+            selectedId={historySelected?.sessionId ?? null}
+            onSelect={setHistorySelected}
+          />
         ) : view === "dashboard" ? (
           <>
             <MetricsBar metrics={snap.metrics} />
@@ -75,6 +85,12 @@ export default function App() {
       </main>
       {view === "live" && selected && (
         <SessionDetail session={selected} onClose={() => setSelectedId(null)} />
+      )}
+      {view === "history" && historySelected && (
+        <SessionDetail
+          session={historySelected}
+          onClose={() => setHistorySelected(null)}
+        />
       )}
       <ShortcutsHelp />
     </div>

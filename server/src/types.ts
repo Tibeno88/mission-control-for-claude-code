@@ -157,3 +157,38 @@ export interface GlobalMetrics {
   }>;
   timeline24h: HourPoint[];
 }
+
+export interface DigestPrompt {
+  ts: string;
+  text: string;
+}
+
+export interface DigestSession {
+  session: FleetSession;
+  /** First meaningful prompt of the day. */
+  title: string;
+  /** Prompts of that day only (capped). */
+  prompts: DigestPrompt[];
+  /** Real count of that day's prompts, before the cap. */
+  promptCount: number;
+}
+
+export interface DigestProject {
+  project: string;
+  sessions: DigestSession[];
+}
+
+export interface DigestDay {
+  /** Local date, YYYY-MM-DD. */
+  date: string;
+  projects: DigestProject[];
+}
+
+export interface DigestResponse {
+  days: number;
+  maxDays: number;
+  from: number;
+  generatedAt: number;
+  daysList: DigestDay[];
+  totals: { sessions: number; prompts: number; projects: number };
+}

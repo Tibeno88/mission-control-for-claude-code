@@ -32,7 +32,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(63, 217, 255, 0.05), transparent);
@@ -42,6 +42,69 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.header-titles {
+  min-width: 0;
+}
+
+/* Reactor icon = page menu trigger */
+.nav-menu {
+  position: relative;
+  flex: none;
+}
+
+.nav-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--cyan);
+  cursor: pointer;
+}
+
+.nav-trigger:focus-visible,
+.nav-item:focus-visible {
+  outline: var(--focus-ring, 2px solid var(--cyan));
+  outline-offset: 2px;
+}
+
+.nav-popover {
+  position: absolute;
+  z-index: 96;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 200px;
+  padding: var(--space-2);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 32px rgb(3 7 16 / 72%);
+}
+
+.nav-item {
+  padding: 10px 16px;
+  background: none;
+  border: 0;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  color: var(--text);
+}
+
+.nav-item[aria-checked="true"] {
+  color: var(--cyan);
 }
 
 .reactor {
@@ -64,23 +127,29 @@
   font-weight: 700;
   letter-spacing: 0.22em;
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-sep {
   color: var(--cyan);
 }
 
+/* Current page name */
 .header-sub {
   font-size: 0.8rem;
   letter-spacing: 0.42em;
-  color: var(--text-dim);
+  color: var(--cyan);
+  white-space: nowrap;
 }
 
 .header-status {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex: none;
 }
 
 .counts {
@@ -698,6 +767,35 @@
 }
 
 /* ===== Responsive ===== */
+
+/* Header: one line at every width. Status (counts, PLAN, uplink) stays; extras go first. */
+@media (max-width: 1100px) {
+  .clock-date {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .clock {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .header h1 {
+    display: none;
+  }
+
+  .header-sub {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .uplink-label {
+    display: none;
+  }
+}
 
 @media (max-width: 720px) {
   .layout {

@@ -277,3 +277,35 @@ export interface BackupStatusMessage {
   message?: string;
   generatedAt: number;
 }
+
+export interface DigestPrompt {
+  ts: string;
+  text: string;
+}
+
+export interface DigestSession {
+  session: FleetSession;
+  title: string;
+  prompts: DigestPrompt[];
+  promptCount: number;
+}
+
+export interface DigestProject {
+  project: string;
+  sessions: DigestSession[];
+}
+
+export interface DigestDay {
+  /** Local date, YYYY-MM-DD. */
+  date: string;
+  projects: DigestProject[];
+}
+
+export interface DigestResponse {
+  days: number;
+  maxDays: number;
+  from: number;
+  generatedAt: number;
+  daysList: DigestDay[];
+  totals: { sessions: number; prompts: number; projects: number };
+}

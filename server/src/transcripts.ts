@@ -69,6 +69,8 @@ export interface SessionAgg {
   firstTs?: string;
   lastTs?: string;
   prompts: number;
+  /** User prompts (snippets, chronological, capped) — feeds the history view. */
+  promptLog: Array<{ ts: string; text: string }>;
   usage: UsageTotals;
   costUSD: number;
   lastActivity?: ActivityEvent;
@@ -101,6 +103,16 @@ interface UsageSite {
   projectSlug: string;
   agg: SessionAgg;
   sub?: SubAgentAgg;
+}
+
+const PROMPT_LOG_MAX = 200;
+
+/** Append-only transcripts: a ts not after the last one is a re-read, skip it. */
+function logPrompt(agg: SessionAgg, activity: ActivityEvent): void {
+  const last = agg.promptLog.at(-1);
+  if (!activity.detail || (last && activity.ts <= last.ts)) return;
+  agg.promptLog.push({ ts: activity.ts, text: activity.detail });
+  if (agg.promptLog.length > PROMPT_LOG_MAX) agg.promptLog.shift();
 }
 
 /** Sub-agent keys are namespaced so they cannot collide with a main-session message id. */
@@ -517,6 +529,7 @@ export class TranscriptStore extends EventEmitter {
       agg.lastActivity = entry.activity;
       if (entry.activity.kind === "user" && entry.activity.label === "PROMPT") {
         agg.prompts += 1;
+        logPrompt(agg, entry.activity);
         agg.recap = undefined; // new turn started: recap is stale
       }
       changed = true;
@@ -583,6 +596,7 @@ export class TranscriptStore extends EventEmitter {
       transcriptPath,
       models: new Set(),
       prompts: 0,
+      promptLog: [],
       usage: emptyUsage(),
       costUSD: 0,
       subAgents: new Map(),

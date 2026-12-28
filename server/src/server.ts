@@ -13,6 +13,7 @@ import { BackupScheduler } from "./backup/scheduler.js";
 import { BackupService } from "./backup/service.js";
 import type { BackupStatusEvent } from "./backup/types.js";
 import { loadConfig } from "./config.js";
+import { buildHistory } from "./history.js";
 import { localRequestError, localRequestGuard } from "./local-guard.js";
 import { attachPlannotator, buildFleet, buildMetrics } from "./metrics.js";
 import { PlannotatorRegistry } from "./plannotator.js";
@@ -149,6 +150,16 @@ async function main(): Promise<void> {
       sessions: plannotator.listAttributed(registry.list()),
       generatedAt: Date.now(),
     }),
+  );
+  app.get("/api/history", (c) =>
+    c.json(
+      buildHistory(
+        store,
+        registry.list(),
+        Number.parseInt(c.req.query("days") ?? "1", 10),
+        config.scanDays,
+      ),
+    ),
   );
   app.get("/api/sessions/:id/activity", async (c) => {
     const id = c.req.param("id");

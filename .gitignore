@@ -4,6 +4,7 @@ dist/
 .DS_Store
 .env
 .env.*
+.envrc
 coverage/
 
 *.tar.gz
@@ -15,6 +16,8 @@ dist-pkg/
 # Yarn v4 local artifacts
 .yarn/install-state.gz
 .yarn/unplugged/
+# généré par yarn install (pas de zero-install : .yarn/cache n'est pas versionné)
+.pnp.*
 
 
 # Local-only files (agent config, private notes)

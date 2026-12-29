@@ -1,10 +1,11 @@
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 import { useDismiss } from "../lib/useDismiss";
 
-export type MainView = "live" | "tasks" | "dashboard" | "history" | "config";
+export type MainView = "live" | "team" | "tasks" | "dashboard" | "history" | "config";
 
 export const VIEWS: ReadonlyArray<{ value: MainView; label: string }> = [
   { value: "live", label: "LIVE" },
+  { value: "team", label: "TEAM" },
   { value: "tasks", label: "TASKS" },
   { value: "dashboard", label: "DASHBOARD" },
   { value: "history", label: "HISTORY" },

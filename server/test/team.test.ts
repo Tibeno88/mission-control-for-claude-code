@@ -618,3 +618,50 @@ describe("buildTimeline", () => {
     expect(buildTimeline({ members: [], messages: [] }).lanes).toEqual([]);
   });
 });
+
+describe("agent en cours", () => {
+  test("sa bande va jusqu'à sa dernière activité, même sans rapport", () => {
+    const agentId = "aqa-0123456789abcdef";
+    const working = JSON.stringify({
+      type: "assistant",
+      uuid: "u2",
+      timestamp: "2026-12-10T09:03:00.000Z",
+      sessionId: SID,
+      isSidechain: true,
+      agentId,
+      message: { role: "assistant", content: [{ type: "text", text: "..." }] },
+    });
+    const brief = memberReceives(agentId, "u1", "2026-12-10T09:00:00.000Z", LEAD, "teste");
+
+    const timeline = buildTimeline(
+      collectTeam([{ owner: "qa", lines: [brief, working] }]),
+    );
+
+    const span = { from: "2026-12-10T09:00:00.000Z", to: "2026-12-10T09:03:00.000Z" };
+    expect(timeline.lanes[1]?.segments).toEqual([{ ...span, open: true }]);
+    expect(timeline.lanes[0]?.segments).toEqual([span]);
+    expect(timeline.end).toBe(span.to);
+  });
+});
+
+describe("message absorbé en cours de tour", () => {
+  test("la consigne suivante n'étire pas une bande sur le temps mort", () => {
+    const at = (time: string) => `2026-12-10T${time}:00.000Z`;
+    const to = (time: string): AgentMessage => ({
+      id: time, ts: at(time), from: LEAD, to: "qa", kind: "received", text: "t",
+    });
+    const report = (time: string): AgentMessage => ({
+      id: time, ts: at(time), from: "qa", to: LEAD, kind: "idle", text: "r",
+    });
+
+    const timeline = buildTimeline({
+      members: [{ name: LEAD }, { name: "qa" }],
+      messages: [to("00:00"), to("00:05"), report("00:10"), to("10:00"), report("10:10")],
+    });
+
+    expect(timeline.lanes[1]?.segments).toEqual([
+      { from: at("00:00"), to: at("00:10") },
+      { from: at("10:00"), to: at("10:10") },
+    ]);
+  });
+});

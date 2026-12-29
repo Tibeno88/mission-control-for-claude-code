@@ -84,6 +84,8 @@ export interface TeamMember {
   name: string;
   /** Colour attribute of the teammate envelopes (identity only). */
   color?: string;
+  /** Latest line of the member's own transcript: where a running bar ends. */
+  lastSeen?: string;
 }
 
 /**

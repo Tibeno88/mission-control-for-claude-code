@@ -88,11 +88,14 @@ export function collectTeam(sources: TeamSource[]): TeamData {
   const received = new Map<string, AgentMessage>();
   const colors = new Map<string, string>();
   const named = new Set<string>();
+  const lastSeen = new Map<string, string>();
 
   for (const { owner, lines } of sources) {
     if (owner !== LEAD) named.add(owner);
     for (const line of lines) {
       const entry = parseLine(line);
+      const seen = entry?.timestamp;
+      if (seen && seen > (lastSeen.get(owner) ?? "")) lastSeen.set(owner, seen);
       if (!entry || (entry.type !== "assistant" && entry.type !== "user"))
         continue;
       // A line without a time cannot be placed on the timeline.
@@ -186,6 +189,7 @@ export function collectTeam(sources: TeamSource[]): TeamData {
       ...names.map((name) => ({
         name,
         ...(colors.get(name) ? { color: colors.get(name) } : {}),
+        ...(lastSeen.get(name) ? { lastSeen: lastSeen.get(name) } : {}),
       })),
     ],
     messages,
@@ -222,6 +226,9 @@ export async function readTeam(
   return collectTeam(sources);
 }
 
+/** A follow-on turn still without report after this long never existed. */
+const PHANTOM_MS = 10 * 60_000;
+
 export interface TimelineSegment {
   from: string;
   to: string;
@@ -251,7 +258,7 @@ export interface Timeline {
 function activeSegments(
   name: string,
   messages: AgentMessage[],
-  end: string,
+  seen: string,
 ): TimelineSegment[] {
   const segments: TimelineSegment[] = [];
   let openFrom: string | undefined;
@@ -260,7 +267,11 @@ function activeSegments(
   for (const message of messages) {
     // A protocol message (e.g. shutdown_request) is not work: it starts no turn.
     if (message.to === name && !message.protocol) {
-      if (openFrom === undefined) {
+      const phantom =
+        followOn &&
+        openFrom !== undefined &&
+        Date.parse(message.ts) - Date.parse(openFrom) > PHANTOM_MS;
+      if (openFrom === undefined || phantom) {
         openFrom = message.ts;
         followOn = false;
       } else queued += 1;
@@ -271,7 +282,10 @@ function activeSegments(
       if (followOn) queued -= 1;
     }
   }
-  if (openFrom && !followOn) segments.push({ from: openFrom, to: end, open: true });
+  if (openFrom && !followOn) {
+    const to = seen > openFrom ? seen : openFrom;
+    segments.push({ from: openFrom, to, open: true });
+  }
   return segments;
 }
 
@@ -288,7 +302,13 @@ export function buildTimeline({ members, messages }: TeamData): Timeline {
     segments:
       member.name === LEAD
         ? [{ from: start, to: end }]
-        : activeSegments(member.name, ordered, end),
+        : activeSegments(member.name, ordered, member.lastSeen ?? end),
   }));
-  return { start, end, lanes };
+  // A working agent can be past the last message: the frieze and the lead follow it.
+  const last = lanes
+    .flatMap((lane) => lane.segments)
+    .reduce((max, s) => (s.to > max ? s.to : max), end);
+  for (const lane of lanes)
+    if (lane.name === LEAD) lane.segments = [{ from: start, to: last }];
+  return { start, end: last, lanes };
 }

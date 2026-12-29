@@ -139,6 +139,7 @@ export function TeamPage({ fleet, selectedId }: TeamPageProps) {
         <>
           <div className="team-scroll">
             <TeamTimeline
+              key={team.timeline.start}
               team={team}
               messages={messages}
               selectedKey={selectedKey}
